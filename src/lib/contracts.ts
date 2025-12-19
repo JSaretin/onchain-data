@@ -31,16 +31,25 @@ const oraclesData: chainOracleInfo[] = [{
 
 
 class ChainOracle {
-    oracles: { [chainId: number]: ethers.Contract } = {};
+    // oracles: { [chainId: number]: ethers.Contract } = {};
+    oracleInfos: chainOracleInfo[]
     constructor(oracleInfos: chainOracleInfo[]) {
-        for (const oracleInfo of oracleInfos) {
-            const provider = new ethers.JsonRpcProvider(oracleInfo.rpc)
-            this.oracles[oracleInfo.chainId] = new ethers.Contract(oracleInfo.contract, assetPriceOracleFragment, provider)
-        }
+        this.oracleInfos = oracleInfos;
+        // for (const oracleInfo of oracleInfos) {
+        //     const provider = new ethers.JsonRpcProvider(oracleInfo.rpc)
+        //     this.oracles[oracleInfo.chainId] = new ethers.Contract(oracleInfo.contract, assetPriceOracleFragment, provider)
+        // }
     }
 
     getOracle(chainId: number) {
-        const oracle = this.oracles[chainId]
+        const oracle = this.oracleInfos.filter((info) => {
+            if (chainId !== info.chainId) return false
+            return true;
+        }).map((oracleInfo) => {
+            const provider = new ethers.JsonRpcProvider(oracleInfo.rpc)
+            return new ethers.Contract(oracleInfo.contract, assetPriceOracleFragment, provider)
+        }).pop()
+
         if (!oracle) throw new Error(JSON.stringify({ message: "unsupported chain", status: 404 }))
         return oracle
     }
